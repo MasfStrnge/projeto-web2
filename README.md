@@ -10,7 +10,8 @@ de Estágio.
 
 Nesta etapa, o projeto passa a ser empacotado com Gradle (WAR) e a persistir discentes,
 solicitações e membros da comissão em um banco MySQL, usando JPA/Hibernate e
-camada DAO. O fluxo de recursos ainda será implementado nas próximas etapas.
+camada DAO. As regras de mudança de status para recursos já estão no modelo, mas a
+abertura e o acompanhamento de recursos ainda não estão disponíveis nos painéis.
 
 ## Tecnologias
 
@@ -165,6 +166,16 @@ Tomcat. No PowerShell, por exemplo:
 As solicitações ficam no MySQL e permanecem depois de reiniciar o Tomcat. Os arquivos
 dos comprovantes ficam na pasta de uploads, não no banco.
 
+## Testes da Entrega 3
+
+O [roteiro de testes manuais](docs/evidencias/roteiro-testes-entrega-3.md) registra os
+cenários conferidos na versão integrada: login de discente e comissão, bloqueio de
+comissão inativa, criação e envio de solicitação, parecer, controle de acesso e
+persistência após reiniciar o Tomcat. A rodada foi feita com MariaDB 13.1 e está
+documentada no roteiro; a configuração padrão descrita neste README continua sendo
+MySQL 8. Nesta revisão, o envio de um arquivo com 5.242.881 bytes (um byte acima
+do limite de 5 MiB) foi recusado com uma mensagem ao discente, sem criar solicitação.
+
 ## Configuração do VS Code
 
 Abra a pasta do projeto com a extensão *Extension Pack for Java*. Ela reconhece o projeto
@@ -175,4 +186,4 @@ caminhos manualmente.
 
 - [x] Entregável 1: definição dos integrantes do grupo
 - [x] Entregável 2: modelagem + projeto Java Web inicial (controladores em memória, JSPs, upload e painel da comissão)
-- [ ] Entregável 3: Gradle + JPA/Hibernate com DAOs + servlets persistidos no MySQL
+- [x] Entregável 3: Gradle + JPA/Hibernate com DAOs + servlets persistidos no MySQL
