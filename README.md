@@ -173,7 +173,8 @@ cenários conferidos na versão integrada: login de discente e comissão, bloque
 comissão inativa, criação e envio de solicitação, parecer, controle de acesso e
 persistência após reiniciar o Tomcat. A rodada foi feita com MariaDB 13.1 e está
 documentada no roteiro; a configuração padrão descrita neste README continua sendo
-MySQL 8. O teste de upload acima de 5 MB ainda não foi repetido.
+MySQL 8. Nesta revisão, o envio de um arquivo com 5.242.881 bytes (um byte acima
+do limite de 5 MiB) foi recusado com uma mensagem ao discente, sem criar solicitação.
 
 ## Configuração do VS Code
 
