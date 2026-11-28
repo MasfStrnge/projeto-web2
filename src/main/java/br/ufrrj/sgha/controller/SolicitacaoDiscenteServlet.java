@@ -56,8 +56,24 @@ public class SolicitacaoDiscenteServlet extends HttpServlet {
             return;
         }
 
-        String acao = req.getParameter("acao");
         try {
+            // A leitura de parâmetros multipart pode ocultar os campos quando
+            // o contêiner descarta uma parte que ultrapassa o limite. Parsear
+            // as partes primeiro permite tratar o tamanho antes de validar o
+            // restante do formulário.
+            String contentType = req.getContentType();
+            if (contentType != null
+                    && contentType.toLowerCase(Locale.ROOT).startsWith("multipart/form-data")) {
+                try {
+                    req.getParts();
+                } catch (IllegalStateException e) {
+                    throw new IllegalArgumentException(
+                        "O comprovante excede o limite de 5 MB ou o envio excede o limite permitido.", e
+                    );
+                }
+            }
+
+            String acao = req.getParameter("acao");
             if ("enviar".equals(acao)) {
                 processarEnvio(req, discente);
             } else if ("excluir".equals(acao)) {

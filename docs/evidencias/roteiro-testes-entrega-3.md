@@ -15,12 +15,13 @@ Este roteiro registra os testes manuais feitos na versão integrada em 28/11/202
 |---|---|---|
 | 1 | Acessar como discente com nome e matrícula de teste; sair e entrar novamente. | **Aprovado.** O cadastro foi recuperado pelo banco após o novo login. |
 | 2 | Criar solicitação com título, categoria, horas e comprovante PDF válido. | **Aprovado.** A solicitação foi gravada como `CRIADA`, com o caminho do arquivo persistido. |
-| 3 | Tentar enviar um arquivo `.txt`. | **Aprovado.** A aplicação exibiu “Formato inválido” e não criou outra solicitação. Arquivo acima de 5 MB não foi testado nesta rodada. |
-| 4 | Enviar a solicitação para a comissão. | **Aprovado.** O status passou de `CRIADA` para `ENVIADA` e o item apareceu na fila da comissão correspondente. |
-| 5 | Entrar com uma comissão vigente e tentar entrar com `exmembro` (senha `123`). | **Aprovado.** A atuação vigente abriu o painel; a conta inativa foi recusada. |
-| 6 | Registrar parecer para a solicitação enviada. | **Aprovado.** O estado passou a `AVALIADA`; 6 horas concedidas, parecer público, observação administrativa e histórico ficaram salvos. |
-| 7 | Abrir os painéis sem autenticação. | **Aprovado.** O painel da comissão redirecionou para o login; o painel do discente também exigiu identificação. |
-| 8 | Reiniciar o Tomcat, autenticar novamente e consultar a solicitação. | **Aprovado.** A solicitação `AVALIADA` continuou listada; a consulta ao MariaDB confirmou 6 horas concedidas e três registros de histórico (`CRIADA`, `ENVIADA` e `AVALIADA`). |
+| 3 | Tentar enviar um arquivo `.txt`. | **Aprovado.** A aplicação exibiu "Formato inválido" e não criou outra solicitação. |
+| 4 | Tentar enviar um comprovante de 5.242.881 bytes (um byte acima de 5 MiB). | **Aprovado.** O painel exibiu a mensagem de limite excedido e continuou sem solicitações cadastradas para o discente de teste. O arquivo foi enviado ao WAR recém-compilado em uma instância temporária do Tomcat (porta 8081), ligada ao MariaDB 13.1. |
+| 5 | Enviar a solicitação para a comissão. | **Aprovado.** O status passou de `CRIADA` para `ENVIADA` e o item apareceu na fila da comissão correspondente. |
+| 6 | Entrar com uma comissão vigente e tentar entrar com `exmembro` (senha `123`). | **Aprovado.** A atuação vigente abriu o painel; a conta inativa foi recusada. |
+| 7 | Registrar parecer para a solicitação enviada. | **Aprovado.** O estado passou a `AVALIADA`; 6 horas concedidas, parecer público, observação administrativa e histórico ficaram salvos. |
+| 8 | Abrir os painéis sem autenticação. | **Aprovado.** O painel da comissão redirecionou para o login; o painel do discente também exigiu identificação. |
+| 9 | Reiniciar o Tomcat, autenticar novamente e consultar a solicitação. | **Aprovado.** A solicitação `AVALIADA` continuou listada; a consulta ao MariaDB confirmou 6 horas concedidas e três registros de histórico (`CRIADA`, `ENVIADA` e `AVALIADA`). |
 
 ## Evidências
 
@@ -30,6 +31,5 @@ Este roteiro registra os testes manuais feitos na versão integrada em 28/11/202
 
 ## Limites desta rodada
 
-- O teste de tamanho acima de 5 MB não foi repetido.
 - O Tomcat e o MariaDB estão em execução para permitir a conferência manual. O servidor MariaDB foi iniciado como processo, não como serviço Windows, porque o serviço registrado ainda aponta para um caminho antigo.
 - A opção de dialeto MariaDB foi passada ao Tomcat só neste ambiente. A configuração permanente para MariaDB deve ser alinhada com a pessoa responsável pela infraestrutura; o README atual documenta MySQL 8.
