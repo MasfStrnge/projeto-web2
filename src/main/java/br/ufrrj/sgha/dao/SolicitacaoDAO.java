@@ -86,10 +86,6 @@ public class SolicitacaoDAO {
         return listar("WHERE s.discente.id = :discenteId", Map.of("discenteId", discenteId));
     }
 
-    /**
-     * fila de análise de um perfi de cada comissão que vê só o seu tipo de horas e o
-     * coordenador vê todos, o secretário não analisa
-     */
     public List<Solicitacao> listarFilaDaComissao(PerfilComissao perfil) {
         List<TipoHoras> tipos = tiposQuePodeAnalisar(perfil);
         if (tipos.isEmpty()) {
@@ -103,14 +99,22 @@ public class SolicitacaoDAO {
         return listar("WHERE s.status <> :rascunho", Map.of("rascunho", StatusSolicitacao.CRIADA));
     }
 
-    //tela do coordenador para restaurar solicitações canceladas.
+    public List<Solicitacao> listarParaConsultaPorDiscenteId(Long discenteId) {
+        if (discenteId == null) {
+            return List.of();
+        }
+        return listar("WHERE s.discente.id = :discenteId AND s.status <> :rascunho",
+                Map.of("discenteId", discenteId, "rascunho", StatusSolicitacao.CRIADA));
+    }
+
     public List<Solicitacao> listarCanceladas() {
         return listar("WHERE s.status = :cancelada", Map.of("cancelada", StatusSolicitacao.CANCELADA));
     }
 
     /**
-     * duplicidade: solicitações do mesmo discente com nome semelhante, ignora rascunhos e canceladas, que não contam horas
-     * o histórico já vêm carregado
+     * Outras solicitações do mesmo discente, em qualquer comissão, com nome de
+     * documento semelhante. Ignora rascunhos e canceladas, que não contam horas.
+     * Os históricos (pareceres anteriores) já vêm carregados.
      */
     public List<Solicitacao> buscarPossiveisDuplicidades(Solicitacao solicitacao) {
         if (solicitacao == null || solicitacao.getDiscente() == null
@@ -134,7 +138,6 @@ public class SolicitacaoDAO {
         return semelhantes;
     }
 
-    //total de horas concedidas e aceitas, somando todas as comissões
     public long somarHorasHomologadas(Long discenteId) {
         if (discenteId == null) {
             return 0L;
@@ -151,7 +154,7 @@ public class SolicitacaoDAO {
         });
     }
 
-    //mesmo total separado por tipo de horas todos os tipos aparecem mesmo com zero
+    //Mesmo total, separado por tipo de horas todos os tipos aparecem, mesmo com zero.
     public Map<TipoHoras, Long> somarHorasHomologadasPorTipo(Long discenteId) {
         Map<TipoHoras, Long> totais = new EnumMap<>(TipoHoras.class);
         for (TipoHoras tipo : TipoHoras.values()) {

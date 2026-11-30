@@ -43,7 +43,7 @@ public class AcessoComissaoServlet extends HttpServlet {
                 sessaoAnterior.invalidate();
             }
             HttpSession sessao = req.getSession(true);
-            sessao.setAttribute("atuacaoId", atuacao.getId());
+            sessao.setAttribute(SessaoComissao.ATRIBUTO_ATUACAO_ID, atuacao.getId());
 
             res.sendRedirect(req.getContextPath() + "/comissao/painel");
         } catch (IllegalArgumentException | IllegalStateException e) {
