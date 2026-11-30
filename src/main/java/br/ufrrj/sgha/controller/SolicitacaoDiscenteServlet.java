@@ -74,12 +74,39 @@ public class SolicitacaoDiscenteServlet extends HttpServlet {
             }
 
             String acao = req.getParameter("acao");
-            if ("enviar".equals(acao)) {
-                processarEnvio(req, discente);
-            } else if ("excluir".equals(acao)) {
-                processarExclusao(req, discente);
-            } else {
+            if (acao == null || acao.isBlank() || "criar".equals(acao)) {
                 processarCriacao(req, discente);
+            } else if ("alterar".equals(acao)) {
+                processarAlteracao(req, discente);
+            } else {
+                Solicitacao alvo = buscarSolicitacaoDoDiscente(req, discente);
+                switch (acao) {
+                    case "enviar":
+                        alvo.enviar();
+                        solicitacaoDAO.atualizar(alvo);
+                        break;
+                    case "excluir":
+                        processarExclusao(alvo);
+                        break;
+                    case "aceitar":
+                        alvo.aceitar();
+                        solicitacaoDAO.atualizar(alvo);
+                        break;
+                    case "recurso":
+                        alvo.abrirRecurso(req.getParameter("justificativa"));
+                        solicitacaoDAO.atualizar(alvo);
+                        break;
+                    case "recurso-colegiado":
+                        alvo.abrirRecursoColegiado(req.getParameter("justificativa"));
+                        solicitacaoDAO.atualizar(alvo);
+                        break;
+                    case "cancelar":
+                        alvo.cancelarPeloDiscente(req.getParameter("justificativa"));
+                        solicitacaoDAO.atualizar(alvo);
+                        break;
+                    default:
+                        throw new IllegalArgumentException("Ação não reconhecida.");
+                }
             }
             res.sendRedirect(req.getContextPath() + "/discente/solicitacoes");
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -145,20 +172,64 @@ public class SolicitacaoDiscenteServlet extends HttpServlet {
         }
     }
 
-    private void processarExclusao(HttpServletRequest req, Discente discente) {
+    private void processarAlteracao(HttpServletRequest req, Discente discente)
+            throws IOException, ServletException {
         Solicitacao alvo = buscarSolicitacaoDoDiscente(req, discente);
+        if (!alvo.isPermiteAlterar()) {
+            throw new IllegalStateException("Somente solicitações com status CRIADA podem ser alteradas.");
+        }
+
+        TipoHoras tipoHoras;
+        try {
+            tipoHoras = TipoHoras.valueOf(req.getParameter("tipoHoras"));
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Selecione uma categoria válida.");
+        }
+        int horas;
+        try {
+            horas = Integer.parseInt(req.getParameter("horasSolicitadas"));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Informe uma quantidade válida de horas pretendidas.");
+        }
+
+        String caminhoAnterior = alvo.getCaminhoArquivoComprovante();
+        String caminhoNovo = null;
+        Part arquivo = req.getPart("arquivoComprovante");
+        if (arquivo != null && arquivo.getSize() > 0) {
+            String nomeOriginal = arquivo.getSubmittedFileName();
+            if (!extensaoPermitida(nomeOriginal)) {
+                throw new IllegalArgumentException("Formato inválido. Envie apenas PDF, PNG, JPG ou JPEG.");
+            }
+            try (InputStream conteudo = arquivo.getInputStream()) {
+                caminhoNovo = armazenamento.salvar(conteudo, nomeOriginal);
+            }
+        }
+
+        try {
+            alvo.setNomeDocumento(req.getParameter("nomeDocumento"));
+            alvo.setTipoHoras(tipoHoras);
+            alvo.setHorasSolicitadas(horas);
+            alvo.setObservacaoDiscente(req.getParameter("observacaoDiscente"));
+            if (caminhoNovo != null) {
+                alvo.setCaminhoArquivoComprovante(caminhoNovo);
+            }
+            solicitacaoDAO.atualizar(alvo);
+        } catch (RuntimeException e) {
+            apagarComprovante(caminhoNovo);
+            throw e;
+        }
+        if (caminhoNovo != null) {
+            apagarComprovante(caminhoAnterior);
+        }
+    }
+
+    private void processarExclusao(Solicitacao alvo) {
         if (alvo.getStatus() != StatusSolicitacao.CRIADA) {
             throw new IllegalStateException("Somente solicitações com status CRIADA podem ser excluídas.");
         }
 
         solicitacaoDAO.removerSolicitacao(alvo.getId());
         apagarComprovante(alvo.getCaminhoArquivoComprovante());
-    }
-
-    private void processarEnvio(HttpServletRequest req, Discente discente) {
-        Solicitacao alvo = buscarSolicitacaoDoDiscente(req, discente);
-        alvo.enviar();
-        solicitacaoDAO.atualizar(alvo);
     }
 
     private Solicitacao buscarSolicitacaoDoDiscente(HttpServletRequest req, Discente discente) {
@@ -200,6 +271,8 @@ public class SolicitacaoDiscenteServlet extends HttpServlet {
         req.setAttribute("discente", discente);
         req.setAttribute("solicitacoes", solicitacoes);
         req.setAttribute("tiposHoras", TipoHoras.values());
+        req.setAttribute("horasHomologadas", solicitacaoDAO.somarHorasHomologadas(discente.getId()));
+        req.setAttribute("horasPorTipo", solicitacaoDAO.somarHorasHomologadasPorTipo(discente.getId()));
     }
 
     private void apagarComprovante(String caminho) {

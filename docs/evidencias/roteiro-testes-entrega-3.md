@@ -2,6 +2,8 @@
 
 Este roteiro registra os testes manuais feitos na versão integrada em 28/11/2026, usando dados de demonstração e uma solicitação de teste.
 
+> **Registro histórico:** esta execução foi feita no ambiente local com MariaDB 13.1. Ela não comprova compatibilidade com MySQL 8. Para a validação atual, consulte o [roteiro da entrega final](./roteiro-testes-entrega-final.md), executado com MySQL Community Server 8.4.13.1.
+
 ## Preparação
 
 1. Inicie o MariaDB e confirme que o banco `sgha` e o usuário da aplicação foram criados pelo script [`db/criar-banco.sql`](../../db/criar-banco.sql).
@@ -31,5 +33,5 @@ Este roteiro registra os testes manuais feitos na versão integrada em 28/11/202
 
 ## Limites desta rodada
 
-- O Tomcat e o MariaDB estão em execução para permitir a conferência manual. O servidor MariaDB foi iniciado como processo, não como serviço Windows, porque o serviço registrado ainda aponta para um caminho antigo.
-- A opção de dialeto MariaDB foi passada ao Tomcat só neste ambiente. A configuração permanente para MariaDB deve ser alinhada com a pessoa responsável pela infraestrutura; o README atual documenta MySQL 8.
+- Na execução registrada em 28/11, Tomcat e MariaDB foram iniciados localmente para a conferência. Esses serviços foram encerrados depois da rodada.
+- A opção de dialeto MariaDB foi usada apenas naquela execução histórica, sem alteração do código do projeto. A validação atual em MySQL 8 foi feita sem definir manualmente o dialeto Hibernate; veja o roteiro da entrega final.

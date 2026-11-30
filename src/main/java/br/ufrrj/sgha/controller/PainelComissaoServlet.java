@@ -1,8 +1,10 @@
 package br.ufrrj.sgha.controller;
 
+import br.ufrrj.sgha.dao.DiscenteDAO;
 import br.ufrrj.sgha.dao.MembroComissaoDAO;
 import br.ufrrj.sgha.dao.SolicitacaoDAO;
 import br.ufrrj.sgha.model.AtuacaoComissao;
+import br.ufrrj.sgha.model.Discente;
 import br.ufrrj.sgha.model.PerfilComissao;
 import br.ufrrj.sgha.model.Solicitacao;
 import br.ufrrj.sgha.model.StatusSolicitacao;
@@ -15,11 +17,16 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @WebServlet("/comissao/painel")
 public class PainelComissaoServlet extends HttpServlet {
+    private static final int TEMPO_INATIVIDADE_SEGUNDOS = 120;
+
     private final MembroComissaoDAO membroComissaoDAO = new MembroComissaoDAO();
+    private final DiscenteDAO discenteDAO = new DiscenteDAO();
     private final SolicitacaoDAO solicitacaoDAO = new SolicitacaoDAO();
 
     @Override
@@ -38,7 +45,6 @@ public class PainelComissaoServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
-
         AtuacaoComissao atuacao = obterAtuacaoSessao(req, res);
         if (atuacao == null) {
             return;
@@ -46,27 +52,37 @@ public class PainelComissaoServlet extends HttpServlet {
 
         try {
             long id = Long.parseLong(req.getParameter("idSolicitacao"));
-            int horasConcedidas = Integer.parseInt(req.getParameter("horasConcedidas"));
-            String parecerPublico = req.getParameter("parecerPublico");
-            String obsAdmin = req.getParameter("observacaoAdministrativa");
-
+            String acao = req.getParameter("acao");
             Solicitacao solicitacao = solicitacaoDAO.buscarSolicitacaoPorId(id);
             if (solicitacao == null) {
                 throw new IllegalArgumentException("Solicitação não encontrada.");
             }
 
-            solicitacao.registrarParecer(
-                    StatusSolicitacao.AVALIADA,
-                    horasConcedidas,
-                    parecerPublico,
-                    obsAdmin,
-                    atuacao
-            );
+            if ("parecer".equals(acao)) {
+                solicitacao.registrarParecer(
+                        Integer.parseInt(req.getParameter("horasConcedidas")),
+                        req.getParameter("parecerPublico"),
+                        req.getParameter("observacaoAdministrativa"),
+                        atuacao);
+            } else if ("parecer-colegiado".equals(acao)) {
+                solicitacao.registrarParecerColegiado(
+                        Integer.parseInt(req.getParameter("horasConcedidas")),
+                        req.getParameter("parecerPublico"),
+                        req.getParameter("observacaoAdministrativa"),
+                        atuacao);
+            } else if ("corrigir-nome".equals(acao)) {
+                solicitacao.corrigirNomeDocumento(req.getParameter("nomeDocumento"), atuacao);
+            } else if ("cancelar-admin".equals(acao)) {
+                solicitacao.cancelarAdministrativamente(req.getParameter("motivo"), atuacao);
+            } else if ("restaurar".equals(acao)) {
+                solicitacao.restaurar(req.getParameter("motivo"), atuacao);
+            } else {
+                throw new IllegalArgumentException("Ação não reconhecida.");
+            }
             solicitacaoDAO.atualizar(solicitacao);
-
             res.sendRedirect(req.getContextPath() + "/comissao/painel");
         } catch (NumberFormatException e) {
-            req.setAttribute("erro", "Informe um valor numérico válido para as horas concedidas.");
+            req.setAttribute("erro", "Informe um identificador e uma quantidade de horas válidos.");
             prepararPainel(req, atuacao);
             req.getRequestDispatcher("/WEB-INF/views/dashboard-comissao.jsp").forward(req, res);
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -77,18 +93,42 @@ public class PainelComissaoServlet extends HttpServlet {
     }
 
     private void prepararPainel(HttpServletRequest req, AtuacaoComissao atuacao) {
+        String busca = req.getParameter("busca");
+        List<Solicitacao> solicitacoes = listarVisiveis(atuacao.getPerfil(), busca);
+        Map<Long, List<Solicitacao>> duplicidades = solicitacoes.stream()
+                .filter(s -> s.getId() != null)
+                .collect(Collectors.toMap(Solicitacao::getId,
+                        solicitacaoDAO::buscarPossiveisDuplicidades,
+                        (primeira, segunda) -> primeira));
+
         req.setAttribute("atuacao", atuacao);
-        req.setAttribute("solicitacoes", filtrarParaPerfil(atuacao.getPerfil()));
+        req.setAttribute("solicitacoes", solicitacoes);
+        req.setAttribute("duplicidadesPorId", duplicidades);
+        req.setAttribute("busca", busca == null ? "" : busca.trim());
     }
 
-    private List<Solicitacao> filtrarParaPerfil(PerfilComissao perfil) {
+    private List<Solicitacao> listarVisiveis(PerfilComissao perfil, String termoBusca) {
+        if (perfil == PerfilComissao.SECRETARIO) {
+            List<Solicitacao> consulta = solicitacaoDAO.listarParaConsulta();
+            if (termoBusca == null || termoBusca.isBlank()) {
+                return consulta;
+            }
+            Set<Long> discentesEncontrados = discenteDAO.buscarPorNomeOuMatricula(termoBusca).stream()
+                    .map(Discente::getId)
+                    .collect(Collectors.toSet());
+            return consulta.stream()
+                    .filter(s -> discentesEncontrados.contains(s.getDiscente().getId()))
+                    .collect(Collectors.toList());
+        }
+
+        if (perfil == PerfilComissao.COORDENADOR) {
+            return solicitacaoDAO.listarParaConsulta();
+        }
+
         return solicitacaoDAO.listarTodasSolicitacoes().stream()
-                // O painel atual só permite emitir parecer para solicitações ENVIADA.
-                // Recursos e pareceres de colegiado ainda não têm ação neste servlet.
-                .filter(s -> s.getStatus() == StatusSolicitacao.ENVIADA)
-                .filter(s -> perfil == PerfilComissao.COORDENADOR
-                          || perfil == PerfilComissao.SECRETARIO
-                          || perfil.podeAnalisar(s.getTipoHoras()))
+                .filter(s -> s.getTipoHoras() != null && perfil.podeAnalisar(s.getTipoHoras()))
+                .filter(s -> s.getStatus() != StatusSolicitacao.CRIADA
+                        && s.getStatus() != StatusSolicitacao.CANCELADA)
                 .collect(Collectors.toList());
     }
 
@@ -109,6 +149,7 @@ public class PainelComissaoServlet extends HttpServlet {
             res.sendRedirect(req.getContextPath() + "/comissao/login");
             return null;
         }
+        sessao.setMaxInactiveInterval(TEMPO_INATIVIDADE_SEGUNDOS);
         return atuacao;
     }
 }

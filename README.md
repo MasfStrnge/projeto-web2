@@ -168,13 +168,13 @@ dos comprovantes ficam na pasta de uploads, não no banco.
 
 ## Testes da Entrega 3
 
-O [roteiro de testes manuais](docs/evidencias/roteiro-testes-entrega-3.md) registra os
-cenários conferidos na versão integrada: login de discente e comissão, bloqueio de
-comissão inativa, criação e envio de solicitação, parecer, controle de acesso e
-persistência após reiniciar o Tomcat. A rodada foi feita com MariaDB 13.1 e está
-documentada no roteiro; a configuração padrão descrita neste README continua sendo
-MySQL 8. Nesta revisão, o envio de um arquivo com 5.242.881 bytes (um byte acima
-do limite de 5 MiB) foi recusado com uma mensagem ao discente, sem criar solicitação.
+O [roteiro da Entrega 3](docs/evidencias/roteiro-testes-entrega-3.md) mantém o registro
+da validação inicial daquela entrega. A validação atual foi repetida com MySQL Community
+Server 8.4.13 (pacote oficial 8.4.13.1) e MySQL Connector/J 8.3.0, conforme a configuração deste projeto. O
+[roteiro da entrega final](docs/evidencias/roteiro-testes-entrega-final.md) registra a
+build, o deploy standalone, os fluxos, os limites de upload e a persistência após reiniciar
+o Tomcat usando MySQL 8. Arquivos acima de 5 MiB e arquivos `.txt` foram recusados sem
+criar solicitação no banco.
 
 ## Configuração do VS Code
 
