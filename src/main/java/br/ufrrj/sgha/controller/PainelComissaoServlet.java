@@ -1,114 +1,99 @@
 package br.ufrrj.sgha.controller;
 
-import br.ufrrj.sgha.dao.MembroComissaoDAO;
+import br.ufrrj.sgha.dao.DiscenteDAO;
 import br.ufrrj.sgha.dao.SolicitacaoDAO;
 import br.ufrrj.sgha.model.AtuacaoComissao;
+import br.ufrrj.sgha.model.Discente;
 import br.ufrrj.sgha.model.PerfilComissao;
-import br.ufrrj.sgha.model.Solicitacao;
-import br.ufrrj.sgha.model.StatusSolicitacao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @WebServlet("/comissao/painel")
 public class PainelComissaoServlet extends HttpServlet {
-    private final MembroComissaoDAO membroComissaoDAO = new MembroComissaoDAO();
+    private static final String ABA_FILA = "fila";
+    private static final String ABA_CONSULTA = "consulta";
+    private static final String ABA_CANCELADAS = "canceladas";
+
     private final SolicitacaoDAO solicitacaoDAO = new SolicitacaoDAO();
+    private final DiscenteDAO discenteDAO = new DiscenteDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
-        AtuacaoComissao atuacao = obterAtuacaoSessao(req, res);
+        AtuacaoComissao atuacao = SessaoComissao.exigirAtuacao(req, res);
         if (atuacao == null) {
             return;
         }
+        PerfilComissao perfil = atuacao.getPerfil();
+        String aba = escolherAba(req.getParameter("aba"), perfil);
 
-        prepararPainel(req, atuacao);
+        req.setAttribute("aba", aba);
+        req.setAttribute("abaFilaDisponivel", perfil.temFilaDeAnalise());
+        req.setAttribute("abaConsultaDisponivel", perfil.podeConsultarGeral());
+        req.setAttribute("abaCanceladasDisponivel", perfil.podeGerirCancelamentos());
+
+        if (ABA_CONSULTA.equals(aba)) {
+            carregarConsulta(req);
+        } else if (ABA_CANCELADAS.equals(aba)) {
+            req.setAttribute("solicitacoes", solicitacaoDAO.listarCanceladas());
+        } else {
+            req.setAttribute("solicitacoes", solicitacaoDAO.listarFilaDaComissao(perfil));
+        }
+
+        SessaoComissao.transferirMensagens(req);
         req.getRequestDispatcher("/WEB-INF/views/dashboard-comissao.jsp").forward(req, res);
     }
 
-    @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse res)
-            throws ServletException, IOException {
-        req.setCharacterEncoding("UTF-8");
+    //Só abre a aba pedida se o perfil tem direito a ela; senão cai na aba padrão do perfil.
+    private String escolherAba(String pedida, PerfilComissao perfil) {
+        if (ABA_CONSULTA.equals(pedida) && perfil.podeConsultarGeral()) {
+            return ABA_CONSULTA;
+        }
+        if (ABA_CANCELADAS.equals(pedida) && perfil.podeGerirCancelamentos()) {
+            return ABA_CANCELADAS;
+        }
+        if (ABA_FILA.equals(pedida) && perfil.temFilaDeAnalise()) {
+            return ABA_FILA;
+        }
+        return perfil.temFilaDeAnalise() ? ABA_FILA : ABA_CONSULTA;
+    }
 
-        AtuacaoComissao atuacao = obterAtuacaoSessao(req, res);
-        if (atuacao == null) {
+    /**
+     * Consulta geral. Com um discente escolhido, lista as solicitações dele; com um termo de
+     * busca, lista os discentes encontrados; sem nenhum dos dois, lista todas as solicitações.
+     */
+    private void carregarConsulta(HttpServletRequest req) {
+        Long idDiscente = lerId(req.getParameter("discenteId"));
+        if (idDiscente != null) {
+            Discente discente = discenteDAO.buscarPorId(idDiscente);
+            if (discente != null) {
+                req.setAttribute("discenteSelecionado", discente);
+                req.setAttribute("solicitacoes", solicitacaoDAO.listarParaConsultaPorDiscenteId(idDiscente));
+                return;
+            }
+        }
+
+        String termo = req.getParameter("busca");
+        if (termo != null && !termo.isBlank()) {
+            req.setAttribute("termoBusca", termo.trim());
+            req.setAttribute("discentes", discenteDAO.buscarPorNomeOuMatricula(termo));
             return;
         }
+        req.setAttribute("solicitacoes", solicitacaoDAO.listarParaConsulta());
+    }
 
+    private Long lerId(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
         try {
-            long id = Long.parseLong(req.getParameter("idSolicitacao"));
-            int horasConcedidas = Integer.parseInt(req.getParameter("horasConcedidas"));
-            String parecerPublico = req.getParameter("parecerPublico");
-            String obsAdmin = req.getParameter("observacaoAdministrativa");
-
-            Solicitacao solicitacao = solicitacaoDAO.buscarSolicitacaoPorId(id);
-            if (solicitacao == null) {
-                throw new IllegalArgumentException("Solicitação não encontrada.");
-            }
-
-            solicitacao.registrarParecer(
-                    StatusSolicitacao.AVALIADA,
-                    horasConcedidas,
-                    parecerPublico,
-                    obsAdmin,
-                    atuacao
-            );
-            solicitacaoDAO.atualizar(solicitacao);
-
-            res.sendRedirect(req.getContextPath() + "/comissao/painel");
+            return Long.valueOf(texto.trim());
         } catch (NumberFormatException e) {
-            req.setAttribute("erro", "Informe um valor numérico válido para as horas concedidas.");
-            prepararPainel(req, atuacao);
-            req.getRequestDispatcher("/WEB-INF/views/dashboard-comissao.jsp").forward(req, res);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            req.setAttribute("erro", e.getMessage());
-            prepararPainel(req, atuacao);
-            req.getRequestDispatcher("/WEB-INF/views/dashboard-comissao.jsp").forward(req, res);
-        }
-    }
-
-    private void prepararPainel(HttpServletRequest req, AtuacaoComissao atuacao) {
-        req.setAttribute("atuacao", atuacao);
-        req.setAttribute("solicitacoes", filtrarParaPerfil(atuacao.getPerfil()));
-    }
-
-    private List<Solicitacao> filtrarParaPerfil(PerfilComissao perfil) {
-        return solicitacaoDAO.listarTodasSolicitacoes().stream()
-                // O painel atual só permite emitir parecer para solicitações ENVIADA.
-                // Recursos e pareceres de colegiado ainda não têm ação neste servlet.
-                .filter(s -> s.getStatus() == StatusSolicitacao.ENVIADA)
-                .filter(s -> perfil == PerfilComissao.COORDENADOR
-                          || perfil == PerfilComissao.SECRETARIO
-                          || perfil.podeAnalisar(s.getTipoHoras()))
-                .collect(Collectors.toList());
-    }
-
-    private AtuacaoComissao obterAtuacaoSessao(HttpServletRequest req, HttpServletResponse res)
-            throws IOException {
-        HttpSession sessao = req.getSession(false);
-        Object id = sessao == null ? null : sessao.getAttribute("atuacaoId");
-        if (!(id instanceof Long)) {
-            res.sendRedirect(req.getContextPath() + "/comissao/login");
             return null;
         }
-
-        AtuacaoComissao atuacao = membroComissaoDAO.buscarAtuacaoPorId((Long) id);
-        if (atuacao == null || atuacao.getMembro() == null
-                || !atuacao.getMembro().isAtivo()
-                || !atuacao.isVigenteEm(LocalDate.now())) {
-            sessao.invalidate();
-            res.sendRedirect(req.getContextPath() + "/comissao/login");
-            return null;
-        }
-        return atuacao;
     }
 }
