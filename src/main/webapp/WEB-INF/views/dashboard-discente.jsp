@@ -66,7 +66,7 @@
             </div>
             <div class="campo">
                 <label for="horasSolicitadas">Quantidade de Horas Pretendidas</label>
-                <input type="number" id="horasSolicitadas" name="horasSolicitadas" min="1" value="${requestScope.emEdicao.horasSolicitadas}" required>
+                <input type="text" id="horasSolicitadas" name="horasSolicitadas" inputmode="numeric" pattern="[0-9]+" maxlength="4" title="Digite apenas números inteiros" value="${requestScope.emEdicao.horasSolicitadas}" required>
             </div>
             <div class="campo">
                 <label for="arquivoComprovante">Substituir comprovante (opcional)</label>
@@ -98,7 +98,7 @@
             </div>
             <div class="campo">
                 <label for="horasSolicitadas">Quantidade de Horas Pretendidas</label>
-                <input type="number" id="horasSolicitadas" name="horasSolicitadas" min="1" required>
+                <input type="text" id="horasSolicitadas" name="horasSolicitadas" inputmode="numeric" pattern="[0-9]+" maxlength="4" title="Digite apenas números inteiros" required>
             </div>
             <div class="campo">
                 <label for="arquivoComprovante">Comprovante (PDF, PNG ou JPEG - máx. 5 MB)</label>
@@ -208,5 +208,12 @@
             </c:otherwise>
         </c:choose>
     </section>
+    <script>
+        document.querySelectorAll('input[name="horasSolicitadas"]').forEach(function (campo) {
+            campo.addEventListener('input', function () {
+                campo.value = campo.value.replace(/\D/g, '');
+            });
+        });
+    </script>
 </body>
 </html>

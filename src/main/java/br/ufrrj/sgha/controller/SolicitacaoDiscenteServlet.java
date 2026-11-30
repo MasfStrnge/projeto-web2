@@ -110,12 +110,7 @@ public class SolicitacaoDiscenteServlet extends HttpServlet {
             throw new IllegalArgumentException("Selecione a comissão de destino.");
         }
 
-        int horasSolicitadas;
-        try {
-            horasSolicitadas = Integer.parseInt(horasStr);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Informe uma quantidade válida de horas pretendidas.");
-        }
+        int horasSolicitadas = lerHoras(horasStr);
 
         TipoHoras tipoHoras;
         try {
@@ -178,12 +173,7 @@ public class SolicitacaoDiscenteServlet extends HttpServlet {
             throw new IllegalStateException("Só é possível editar solicitações com status CRIADA.");
         }
 
-        int horas;
-        try {
-            horas = Integer.parseInt(req.getParameter("horasSolicitadas"));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Informe uma quantidade válida de horas pretendidas.");
-        }
+        int horas = lerHoras(req.getParameter("horasSolicitadas"));
         TipoHoras tipo;
         try {
             tipo = TipoHoras.valueOf(req.getParameter("tipoHoras"));
@@ -245,6 +235,14 @@ public class SolicitacaoDiscenteServlet extends HttpServlet {
         Solicitacao alvo = buscarSolicitacaoDoDiscente(req, discente);
         alvo.cancelarPeloDiscente(exigirJustificativa(req, "do cancelamento"));
         solicitacaoDAO.atualizar(alvo);
+    }
+
+    /** Aceita somente dígitos (até 4); zero e negativos são barrados pelo modelo. */
+    private int lerHoras(String valor) {
+        if (valor == null || !valor.trim().matches("\\d{1,4}")) {
+            throw new IllegalArgumentException("Informe apenas números inteiros nas horas pretendidas.");
+        }
+        return Integer.parseInt(valor.trim());
     }
 
     private String exigirJustificativa(HttpServletRequest req, String finalidade) {
