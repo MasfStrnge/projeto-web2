@@ -15,6 +15,10 @@
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
         th { background: #f4f4f4; }
+        .painel { display: flex; gap: 12px; flex-wrap: wrap; }
+        .painel div { flex: 1; min-width: 150px; border: 1px solid #ddd; padding: 12px; text-align: center; border-radius: 4px; }
+        .painel strong { display: block; font-size: 1.6em; }
+        details { margin-top: 6px; }
         .erro { background: #fee; border: 1px solid #c33; padding: 10px; margin: 12px 0; color: #900; }
     </style>
 </head>
@@ -32,6 +36,51 @@
     </c:if>
 
     <section class="card">
+        <h2>Horas Homologadas</h2>
+        <div class="painel">
+            <div>Total geral<strong>${requestScope.totalHoras}h</strong></div>
+            <c:forEach items="${requestScope.horasPorTipo}" var="par">
+                <div><c:out value="${par.key.descricao}"/><strong>${par.value}h</strong></div>
+            </c:forEach>
+        </div>
+    </section>
+
+    <section class="card">
+        <c:choose>
+        <c:when test="${not empty requestScope.emEdicao}">
+        <h2>Editar Rascunho #${requestScope.emEdicao.id}</h2>
+        <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="acao" value="editar">
+            <input type="hidden" name="idSolicitacao" value="${requestScope.emEdicao.id}">
+            <div class="campo">
+                <label for="nomeDocumento">Título / Nome do Documento</label>
+                <input type="text" id="nomeDocumento" name="nomeDocumento" value="<c:out value='${requestScope.emEdicao.nomeDocumento}'/>" required>
+            </div>
+            <div class="campo">
+                <label for="tipoHoras">Comissão Destino</label>
+                <select id="tipoHoras" name="tipoHoras" required>
+                    <c:forEach items="${requestScope.tiposHoras}" var="tipo">
+                        <option value="${tipo.name()}" ${tipo == requestScope.emEdicao.tipoHoras ? 'selected' : ''}>${tipo}</option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="horasSolicitadas">Quantidade de Horas Pretendidas</label>
+                <input type="number" id="horasSolicitadas" name="horasSolicitadas" min="1" value="${requestScope.emEdicao.horasSolicitadas}" required>
+            </div>
+            <div class="campo">
+                <label for="arquivoComprovante">Substituir comprovante (opcional)</label>
+                <input type="file" id="arquivoComprovante" name="arquivoComprovante" accept=".pdf,.png,.jpg,.jpeg">
+            </div>
+            <div class="campo">
+                <label for="observacaoDiscente">Observação do Discente</label>
+                <textarea id="observacaoDiscente" name="observacaoDiscente" rows="3"><c:out value="${requestScope.emEdicao.observacaoDiscente}"/></textarea>
+            </div>
+            <button type="submit">Salvar Alterações</button>
+            <a href="${pageContext.request.contextPath}/discente/solicitacoes">Cancelar edição</a>
+        </form>
+        </c:when>
+        <c:otherwise>
         <h2>Nova Solicitação de Carga Horária</h2>
         <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post" enctype="multipart/form-data">
             <div class="campo">
@@ -61,6 +110,8 @@
             </div>
             <button type="submit">Salvar Solicitação</button>
         </form>
+        </c:otherwise>
+        </c:choose>
     </section>
 
     <section>
@@ -77,6 +128,7 @@
                             <th>Documento</th>
                             <th>Categoria</th>
                             <th>Horas Solicitadas</th>
+                            <th>Concedidas / Parecer</th>
                             <th>Status</th>
                             <th>Ações</th>
                         </tr>
@@ -88,6 +140,7 @@
                                 <td><c:out value="${s.nomeDocumento}" /></td>
                                 <td>${s.tipoHoras}</td>
                                 <td>${s.horasSolicitadas}h</td>
+                                <td><c:if test="${s.horasConcedidas != null}">${s.horasConcedidas}h<br></c:if><c:out value="${s.observacaoParecerPublico}"/></td>
                                 <td>${s.status}</td>
                                 <td>
                                     <c:if test="${s.status.name() == 'CRIADA'}">
@@ -102,6 +155,50 @@
                                         <input type="hidden" name="idSolicitacao" value="${s.id}">
                                         <button type="submit">Excluir</button>
                                         </form>
+                                    </c:if>
+                                    <c:if test="${s.permiteAlterar}">
+                                        <a href="${pageContext.request.contextPath}/discente/solicitacoes?editar=${s.id}">Editar</a>
+                                    </c:if>
+                                    <c:if test="${s.permiteAceitar}">
+                                        <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post" style="display:inline;"
+                                              onsubmit="return confirm('Aceitar o parecer? A solicitação será concluída.');">
+                                            <input type="hidden" name="acao" value="aceitar">
+                                            <input type="hidden" name="idSolicitacao" value="${s.id}">
+                                            <button type="submit">Aceitar parecer</button>
+                                        </form>
+                                    </c:if>
+                                    <c:if test="${s.permiteRecurso}">
+                                    <details>
+                                        <summary>Abrir recurso</summary>
+                                        <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post">
+                                            <input type="hidden" name="acao" value="recurso">
+                                            <input type="hidden" name="idSolicitacao" value="${s.id}">
+                                            <textarea name="justificativa" rows="2" placeholder="Justificativa do recurso" required></textarea>
+                                            <button type="submit">Confirmar</button>
+                                        </form>
+                                    </details>
+                                    </c:if>
+                                    <c:if test="${s.permiteRecursoColegiado}">
+                                    <details>
+                                        <summary>Recurso ao Colegiado</summary>
+                                        <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post">
+                                            <input type="hidden" name="acao" value="recursoColegiado">
+                                            <input type="hidden" name="idSolicitacao" value="${s.id}">
+                                            <textarea name="justificativa" rows="2" placeholder="Justificativa do recurso ao Colegiado" required></textarea>
+                                            <button type="submit">Confirmar</button>
+                                        </form>
+                                    </details>
+                                    </c:if>
+                                    <c:if test="${s.permiteCancelar and not s.permiteAlterar}">
+                                    <details>
+                                        <summary>Cancelar</summary>
+                                        <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post">
+                                            <input type="hidden" name="acao" value="cancelar">
+                                            <input type="hidden" name="idSolicitacao" value="${s.id}">
+                                            <textarea name="justificativa" rows="2" placeholder="Motivo do cancelamento" required></textarea>
+                                            <button type="submit">Confirmar</button>
+                                        </form>
+                                    </details>
                                     </c:if>
                                 </td>
                             </tr>
