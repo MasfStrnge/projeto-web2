@@ -8,10 +8,13 @@ homologação de comprovantes de carga horária para discentes de Sistemas de
 Informação em três categorias: Horas Complementares, Ações Extensionistas e Horas
 de Estágio.
 
-Nesta etapa, o projeto passa a ser empacotado com Gradle (WAR) e a persistir discentes,
-solicitações e membros da comissão em um banco MySQL, usando JPA/Hibernate e
-camada DAO. As regras de mudança de status para recursos já estão no modelo, mas a
-abertura e o acompanhamento de recursos ainda não estão disponíveis nos painéis.
+O projeto é empacotado com Gradle (WAR) e persiste discentes, solicitações e membros da
+comissão em MySQL, usando JPA/Hibernate e DAOs. O discente pode abrir recursos de primeira
+instância e ao Colegiado. A comissão analisa solicitações e recursos; o Coordenador também
+decide os recursos ao Colegiado e gerencia os membros e suas atuações.
+
+Após o login, as sessões de discentes e membros da comissão expiram após dois minutos de
+inatividade. Ambos os perfis também podem encerrar a sessão pelo link de logout.
 
 ## Tecnologias
 
@@ -166,6 +169,20 @@ Tomcat. No PowerShell, por exemplo:
 As solicitações ficam no MySQL e permanecem depois de reiniciar o Tomcat. Os arquivos
 dos comprovantes ficam na pasta de uploads, não no banco.
 
+O comprovante é entregue pela rota autenticada `/comprovante?id=...`. O discente só acessa
+arquivos de suas próprias solicitações. Na comissão, o acesso depende do perfil: a comissão
+da categoria correspondente, a Coordenação e a Secretaria podem consultar. O caminho do
+arquivo é validado para impedir que a rota leia arquivos fora da pasta de uploads.
+
+## Gestão da comissão
+
+O Coordenador pode abrir **Gerenciar membros** no painel da comissão para cadastrar contas,
+atribuir outros perfis e encerrar ou inativar atuações. A aplicação recusa períodos de
+atuação que se sobreponham para o mesmo membro. Sem atuação vigente ou futura, a conta é
+inativada e não pode entrar; ao receber uma nova atuação, a mesma conta é reativada. O histórico
+das solicitações mostra o responsável, o perfil da atuação e o parecer público; a observação
+administrativa aparece somente no painel da comissão.
+
 ## Testes da Entrega 3
 
 O [roteiro de testes manuais](docs/evidencias/roteiro-testes-entrega-3.md) registra os
@@ -175,6 +192,16 @@ persistência após reiniciar o Tomcat. A rodada foi feita com MariaDB 13.1 e es
 documentada no roteiro; a configuração padrão descrita neste README continua sendo
 MySQL 8. Nesta revisão, o envio de um arquivo com 5.242.881 bytes (um byte acima
 do limite de 5 MiB) foi recusado com uma mensagem ao discente, sem criar solicitação.
+
+## Testes da entrega final
+
+O [roteiro de testes da entrega final](docs/evidencias/roteiro-testes-entrega-final.md)
+reúne os fluxos do discente, da comissão e da Coordenação, além de gestão de membros,
+histórico e autorização para comprovantes. Os cenários foram executados na branch
+`feat/gestao-membros-entrega-final` em 01/12/2026; o roteiro registra os resultados e
+as evidências de validação por HTTP e consultas ao banco. O reteste complementar confirmou
+inativação e reativação de contas e os filtros de status da fila contra o MySQL; o WAR atualizado
+foi publicado no Tomcat 10.1.62 e o login/painel foram verificados por HTTP.
 
 ## Configuração do VS Code
 
@@ -187,3 +214,4 @@ caminhos manualmente.
 - [x] Entregável 1: definição dos integrantes do grupo
 - [x] Entregável 2: modelagem + projeto Java Web inicial (controladores em memória, JSPs, upload e painel da comissão)
 - [x] Entregável 3: Gradle + JPA/Hibernate com DAOs + servlets persistidos no MySQL
+- [x] Entrega final: fluxos finais, gestão de membros, histórico e validação integrada

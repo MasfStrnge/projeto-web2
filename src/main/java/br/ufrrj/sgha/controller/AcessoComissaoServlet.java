@@ -12,6 +12,7 @@ import java.io.IOException;
 
 @WebServlet(urlPatterns = {"/comissao/login", "/comissao/logout"})
 public class AcessoComissaoServlet extends HttpServlet {
+    private static final int TEMPO_INATIVIDADE_SEGUNDOS = 120;
     private final MembroComissaoDAO membroComissaoDAO = new MembroComissaoDAO();
 
     @Override
@@ -44,6 +45,7 @@ public class AcessoComissaoServlet extends HttpServlet {
             }
             HttpSession sessao = req.getSession(true);
             sessao.setAttribute(SessaoComissao.ATRIBUTO_ATUACAO_ID, atuacao.getId());
+            sessao.setMaxInactiveInterval(TEMPO_INATIVIDADE_SEGUNDOS);
 
             res.sendRedirect(req.getContextPath() + "/comissao/painel");
         } catch (IllegalArgumentException | IllegalStateException e) {

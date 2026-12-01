@@ -137,7 +137,31 @@
                         <c:forEach items="${requestScope.solicitacoes}" var="s">
                             <tr>
                                 <td>${s.id}</td>
-                                <td><c:out value="${s.nomeDocumento}" /></td>
+                                <td>
+                                    <c:out value="${s.nomeDocumento}" /><br>
+                                    <a href="${pageContext.request.contextPath}/comprovante?id=${s.id}" target="_blank" rel="noopener">Ver comprovante</a>
+                                    <details>
+                                        <summary>Histórico</summary>
+                                        <ol>
+                                            <c:forEach items="${s.historicos}" var="h">
+                                                <li>
+                                                    <strong><c:out value="${h.status}" /></strong>
+                                                    — <c:out value="${h.dataRegistro}" /><br>
+                                                    <c:if test="${not empty h.atuacaoResponsavel}">
+                                                        Responsável: <c:out value="${h.atuacaoResponsavel.membro.nomeCompleto}" />
+                                                        (perfil: <c:out value="${h.atuacaoResponsavel.perfil}" />)
+                                                    </c:if>
+                                                    <c:if test="${empty h.atuacaoResponsavel}">
+                                                        Responsável: <c:out value="${h.alteradoPor}" />
+                                                    </c:if>
+                                                    <c:if test="${not empty h.observacaoOuParecer}">
+                                                        <br><c:out value="${h.observacaoOuParecer}" />
+                                                    </c:if>
+                                                </li>
+                                            </c:forEach>
+                                        </ol>
+                                    </details>
+                                </td>
                                 <td>${s.tipoHoras}</td>
                                 <td>${s.horasSolicitadas}h</td>
                                 <td><c:if test="${s.horasConcedidas != null}">${s.horasConcedidas}h<br></c:if><c:out value="${s.observacaoParecerPublico}"/></td>
@@ -189,7 +213,7 @@
                                         </form>
                                     </details>
                                     </c:if>
-                                    <c:if test="${s.permiteCancelar and not s.permiteAlterar}">
+                                    <c:if test="${s.permiteCancelar}">
                                     <details>
                                         <summary>Cancelar</summary>
                                         <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post">

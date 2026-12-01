@@ -90,6 +90,25 @@ public class MembroComissao {
         return vigente;
     }
 
+    public boolean temAtuacaoVigenteOuFutura(LocalDate hoje) {
+        if (hoje == null) {
+            throw new IllegalArgumentException("A data de referência é obrigatória.");
+        }
+        for (AtuacaoComissao atuacao : atuacoes) {
+            if (atuacao.isAtiva()
+                    && (atuacao.getDataValidade() == null || !atuacao.getDataValidade().isBefore(hoje))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void desativarSeSemAtuacaoVigenteOuFutura(LocalDate hoje) {
+        if (!temAtuacaoVigenteOuFutura(hoje)) {
+            ativo = false;
+        }
+    }
+
     public Long getId() {
         return id;
     }
