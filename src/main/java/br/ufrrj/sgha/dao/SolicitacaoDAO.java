@@ -21,12 +21,21 @@ public class SolicitacaoDAO {
     private static final String SELECIONAR_COM_DADOS =
             "SELECT DISTINCT s FROM Solicitacao s "
             + "JOIN FETCH s.discente "
-            + "LEFT JOIN FETCH s.historicos ";
+            + "LEFT JOIN FETCH s.historicos h "
+            + "LEFT JOIN FETCH h.atuacaoResponsavel a "
+            + "LEFT JOIN FETCH a.membro ";
 
     private static final String ORDENAR_POR_CRIACAO = " ORDER BY s.dataCriacao DESC";
 
     private static final List<StatusSolicitacao> FORA_DA_FILA =
             List.of(StatusSolicitacao.CRIADA, StatusSolicitacao.CANCELADA);
+
+    private static final List<StatusSolicitacao> STATUS_FILA_COMISSAO =
+            List.of(StatusSolicitacao.ENVIADA, StatusSolicitacao.RECURSO);
+
+    private static final List<StatusSolicitacao> STATUS_FILA_COORDENADOR =
+            List.of(StatusSolicitacao.ENVIADA, StatusSolicitacao.RECURSO,
+                    StatusSolicitacao.RECURSO_COLEGIADO);
 
     private static final List<StatusSolicitacao> HOMOLOGADAS =
             List.of(StatusSolicitacao.ACEITA, StatusSolicitacao.CONCLUIDO);
@@ -91,8 +100,10 @@ public class SolicitacaoDAO {
         if (tipos.isEmpty()) {
             return List.of();
         }
-        return listar("WHERE s.tipoHoras IN (:tipos) AND s.status NOT IN (:foraDaFila)",
-                Map.of("tipos", tipos, "foraDaFila", FORA_DA_FILA));
+        List<StatusSolicitacao> statusPermitidos = perfil == PerfilComissao.COORDENADOR
+                ? STATUS_FILA_COORDENADOR : STATUS_FILA_COMISSAO;
+        return listar("WHERE s.tipoHoras IN (:tipos) AND s.status IN (:status)",
+                Map.of("tipos", tipos, "status", statusPermitidos));
     }
 
     public List<Solicitacao> listarParaConsulta() {

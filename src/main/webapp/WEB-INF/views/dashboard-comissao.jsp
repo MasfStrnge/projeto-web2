@@ -28,6 +28,9 @@
         <div>
             <strong>Servidor:</strong> <c:out value="${requestScope.atuacao.membro.nomeCompleto}" /> |
             <strong>Perfil Ativo:</strong> ${requestScope.atuacao.perfil}
+            <c:if test="${requestScope.atuacao.perfil.name() == 'COORDENADOR'}">
+                | <a href="${ctx}/coordenacao/membros">Gerenciar membros</a>
+            </c:if>
         </div>
         <a href="${ctx}/comissao/logout">Sair</a>
     </header>
@@ -125,6 +128,7 @@
                                 <td>
                                     <strong><c:out value="${s.nomeDocumento}" /></strong><br>
                                     <small>Obs. aluno: <c:out value="${s.observacaoDiscente}" /></small>
+                                    <br><a href="${ctx}/comprovante?id=${s.id}" target="_blank" rel="noopener">Ver comprovante</a>
                                 </td>
                                 <td>${s.tipoHoras}</td>
                                 <td>

@@ -47,7 +47,13 @@
     <table class="detalhes">
         <tr><th>Status</th><td><strong>${solicitacao.status}</strong></td></tr>
         <tr><th>Discente</th><td><c:out value="${solicitacao.discente.nomeCompleto}" /> (<c:out value="${solicitacao.discente.matricula}" />)</td></tr>
-        <tr><th>Documento</th><td><c:out value="${solicitacao.nomeDocumento}" /></td></tr>
+        <tr>
+            <th>Documento</th>
+            <td>
+                <c:out value="${solicitacao.nomeDocumento}" />
+                <br><a href="${ctx}/comprovante?id=${solicitacao.id}" target="_blank" rel="noopener">Baixar comprovante</a>
+            </td>
+        </tr>
         <tr><th>Comissão destino</th><td><c:out value="${solicitacao.tipoHoras.descricao}" /></td></tr>
         <tr><th>Horas solicitadas</th><td>${solicitacao.horasSolicitadas}h</td></tr>
         <tr>
@@ -224,7 +230,12 @@
                 <tr>
                     <td>${h.dataRegistro.format(formatoData)}</td>
                     <td>${h.status}</td>
-                    <td><c:out value="${h.alteradoPor}" /></td>
+                    <td>
+                        <c:out value="${h.alteradoPor}" />
+                        <c:if test="${not empty h.atuacaoResponsavel}">
+                            <br>Perfil na época: <c:out value="${h.atuacaoResponsavel.perfil}" />
+                        </c:if>
+                    </td>
                     <td><c:out value="${h.observacaoOuParecer}" /></td>
                     <td><c:out value="${h.observacaoAdministrativa}" /></td>
                 </tr>

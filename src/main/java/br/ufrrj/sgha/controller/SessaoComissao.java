@@ -30,6 +30,9 @@ final class SessaoComissao {
         if (atuacao == null || atuacao.getMembro() == null
                 || !atuacao.getMembro().isAtivo()
                 || !atuacao.isVigenteEm(LocalDate.now())) {
+            if (atuacao != null && atuacao.getMembro() != null && atuacao.getMembro().isAtivo()) {
+                MEMBRO_DAO.inativarContaSeSemAtuacaoVigenteOuFutura(atuacao.getMembro().getId());
+            }
             sessao.invalidate();
             res.sendRedirect(req.getContextPath() + "/comissao/login");
             return null;
