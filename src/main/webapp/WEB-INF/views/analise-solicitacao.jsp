@@ -6,46 +6,37 @@
 <head>
     <meta charset="UTF-8">
     <title>SGHA - Análise da Solicitação ${solicitacao.id}</title>
-    <style>
-        body { font-family: sans-serif; max-width: 1000px; margin: 24px auto; padding: 0 16px; }
-        header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: 12px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; vertical-align: top; }
-        th { background: #f4f4f4; }
-        table.detalhes th { width: 30%; }
-        .erro { background: #fee; border: 1px solid #c33; padding: 10px; margin: 12px 0; color: #900; }
-        .sucesso { background: #efe; border: 1px solid #3a3; padding: 10px; margin: 12px 0; color: #060; }
-        .aviso { background: #fff8e1; border: 2px solid #f0a500; padding: 12px; margin: 16px 0; }
-        .aviso li { margin-bottom: 10px; }
-        .card { border: 1px solid #ddd; padding: 16px; margin: 20px 0; border-radius: 4px; }
-        .campo { margin-bottom: 12px; }
-        label { display: block; font-weight: bold; margin-bottom: 4px; }
-        input[type="text"], input[type="number"], textarea { width: 100%; padding: 8px; box-sizing: border-box; }
-        .perigo { border-color: #c33; }
-        details { margin-top: 6px; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="${ctx}/css/sgha.css">
 </head>
-<body>
-    <header>
-        <div>
+<body class="page page--app page--analysis">
+    <header class="app-header">
+        <div class="app-header__inner">
+            <a class="app-header__brand" href="${ctx}/comissao/painel">SGHA</a>
+            <div class="app-header__identity">
             <strong>Servidor:</strong> <c:out value="${requestScope.atuacao.membro.nomeCompleto}" /> |
             <strong>Perfil Ativo:</strong> ${requestScope.atuacao.perfil}
+            </div>
+            <nav class="app-header__links" aria-label="Navegação da conta">
+                <a class="button" href="${ctx}/comissao/logout">Sair</a>
+            </nav>
         </div>
-        <a href="${ctx}/comissao/logout">Sair</a>
     </header>
 
+    <main class="page-container">
     <p><a href="${ctx}/comissao/painel">&larr; Voltar ao painel</a></p>
 
     <c:if test="${not empty erro}">
-        <div class="erro"><c:out value="${erro}" /></div>
+        <div class="erro" role="alert"><c:out value="${erro}" /></div>
     </c:if>
     <c:if test="${not empty sucesso}">
-        <div class="sucesso"><c:out value="${sucesso}" /></div>
+        <div class="sucesso" role="status"><c:out value="${sucesso}" /></div>
     </c:if>
 
     <h2>Solicitação #${solicitacao.id}</h2>
+    <div class="table-wrap">
     <table class="detalhes">
-        <tr><th>Status</th><td><strong>${solicitacao.status}</strong></td></tr>
+        <tr><th>Status</th><td><span class="status status--${solicitacao.status.name().toLowerCase()}">${solicitacao.status}</span></td></tr>
         <tr><th>Discente</th><td><c:out value="${solicitacao.discente.nomeCompleto}" /> (<c:out value="${solicitacao.discente.matricula}" />)</td></tr>
         <tr>
             <th>Documento</th>
@@ -69,10 +60,11 @@
         <tr><th>Parecer público atual</th><td><c:out value="${solicitacao.observacaoParecerPublico}" /></td></tr>
         <tr><th>Observação administrativa (privada)</th><td><c:out value="${solicitacao.observacaoAdministrativa}" /></td></tr>
     </table>
+    </div>
 
     <%-- Alerta de duplicidade: aparece antes dos formulários de parecer --%>
     <c:if test="${not empty duplicidades}">
-        <div class="aviso">
+        <div class="aviso" role="status">
             <strong>Atenção: possível duplicidade.</strong>
             O mesmo discente tem outra(s) solicitação(ões) com documento semelhante, inclusive em outras comissões.
             Confira antes de emitir o parecer, para não contar as mesmas horas duas vezes.
@@ -215,6 +207,7 @@
     </c:if>
 
     <h3>Histórico (trilha de auditoria)</h3>
+    <div class="table-wrap">
     <table>
         <thead>
             <tr>
@@ -229,7 +222,7 @@
             <c:forEach items="${solicitacao.historicos}" var="h">
                 <tr>
                     <td>${h.dataRegistro.format(formatoData)}</td>
-                    <td>${h.status}</td>
+                    <td><span class="status status--${h.status.name().toLowerCase()}">${h.status}</span></td>
                     <td>
                         <c:out value="${h.alteradoPor}" />
                         <c:if test="${not empty h.atuacaoResponsavel}">
@@ -242,5 +235,11 @@
             </c:forEach>
         </tbody>
     </table>
+    </div>
+    </main>
+    <footer class="app-footer">
+        <p><strong>SGHA</strong>Gestão de horas acadêmicas</p>
+        <p>© 2026 SGHA</p>
+    </footer>
 </body>
 </html>
