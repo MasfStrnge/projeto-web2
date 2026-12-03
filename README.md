@@ -39,9 +39,20 @@ projeto-web2/
 ├── src/main/java/br/ufrrj/sgha/model/        # Modelo de domínio (entidades JPA)
 ├── src/main/resources/META-INF/              # persistence.xml
 ├── src/main/webapp/                          # JSPs e arquivos estáticos
+│   └── css/sgha.css                          # Estilos compartilhados da interface
 ├── build/libs/sgha.war                       # WAR gerado pelo Gradle
 └── apache-tomcat-10.1.62/                    # Servidor (não versionado)
 ```
+
+## Interface
+
+As seis páginas JSP usam `src/main/webapp/css/sgha.css` para compartilhar a identidade
+visual do sistema. A folha reúne cores, tipografia, cabeçalhos, rodapés, formulários,
+cartões, tabelas e indicadores de status, com ajustes para telas menores e foco visível
+para navegação por teclado.
+
+Para alterar a apresentação das páginas, edite essa folha compartilhada em vez de adicionar
+estilos inline às JSPs. O navegador carrega o CSS pelo contexto da aplicação (`/sgha/css/sgha.css`).
 
 ## Pré-requisitos
 
