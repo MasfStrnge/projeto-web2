@@ -5,43 +5,38 @@
 <head>
     <meta charset="UTF-8">
     <title>SGHA - Gestão de membros</title>
-    <style>
-        body { font-family: sans-serif; max-width: 1100px; margin: 24px auto; padding: 0 16px; }
-        header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: 12px; }
-        section { border: 1px solid #ddd; border-radius: 4px; padding: 16px; margin: 20px 0; }
-        form.novo-membro { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-        label { display: block; font-weight: bold; margin-bottom: 4px; }
-        input, select { width: 100%; box-sizing: border-box; padding: 7px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; vertical-align: top; }
-        th { background: #f4f4f4; }
-        .erro { background: #fee; border: 1px solid #c33; color: #900; padding: 10px; margin: 12px 0; }
-        .sucesso { background: #efe; border: 1px solid #393; padding: 10px; margin: 12px 0; }
-        .acoes form { margin: 8px 0; }
-        .acoes input[type="date"] { max-width: 180px; }
-        button { margin-top: 6px; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/sgha.css">
 </head>
-<body>
-    <header>
-        <div>
-            <strong>Gestão da comissão</strong>
-            — <c:out value="${requestScope.atuacao.membro.nomeCompleto}" />
+<body class="page page--app page--member-management">
+    <header class="app-header">
+        <div class="app-header__inner">
+            <a class="app-header__brand" href="${pageContext.request.contextPath}/comissao/painel">SGHA</a>
+            <div class="app-header__identity">
+                <strong>Coordenação</strong>
+                <span>— <c:out value="${requestScope.atuacao.membro.nomeCompleto}" /></span>
+            </div>
+            <nav class="app-header__links" aria-label="Navegação da conta">
+                <a href="${pageContext.request.contextPath}/comissao/painel">Voltar ao painel</a>
+                <a class="button" href="${pageContext.request.contextPath}/comissao/logout">Sair</a>
+            </nav>
         </div>
-        <nav>
-            <a href="${pageContext.request.contextPath}/comissao/painel">Voltar ao painel</a> |
-            <a href="${pageContext.request.contextPath}/comissao/logout">Sair</a>
-        </nav>
     </header>
 
+    <main class="page-container">
+    <div class="page-intro">
+        <h1>Gestão de membros</h1>
+        <p>Cadastre contas e organize perfis e períodos de atuação.</p>
+    </div>
+
     <c:if test="${not empty erro}">
-        <div class="erro"><c:out value="${erro}" /></div>
+        <div class="erro" role="alert"><c:out value="${erro}" /></div>
     </c:if>
     <c:if test="${param.salvo == '1'}">
-        <div class="sucesso">Alteração salva.</div>
+        <div class="sucesso" role="status">Alteração salva.</div>
     </c:if>
 
-    <section>
+    <section class="card">
         <h2>Cadastrar membro</h2>
         <p>O cadastro já inclui a primeira atuação. Os dados de acesso não aparecem na listagem.</p>
         <form class="novo-membro" action="${pageContext.request.contextPath}/coordenacao/membros" method="post">
@@ -65,11 +60,12 @@
         </form>
     </section>
 
-    <section>
+    <section class="card">
         <h2>Membros e atuações</h2>
         <c:choose>
             <c:when test="${empty requestScope.membros}"><p>Nenhum membro cadastrado.</p></c:when>
             <c:otherwise>
+                <div class="table-wrap">
                 <table>
                     <thead><tr><th>Membro</th><th>Conta</th><th>Atuações</th><th>Nova atuação</th></tr></thead>
                     <tbody>
@@ -133,8 +129,14 @@
                         </c:forEach>
                     </tbody>
                 </table>
+                </div>
             </c:otherwise>
         </c:choose>
     </section>
+    </main>
+    <footer class="app-footer">
+        <p><strong>SGHA</strong>Gestão de horas acadêmicas</p>
+        <p>© 2026 SGHA</p>
+    </footer>
 </body>
 </html>

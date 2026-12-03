@@ -5,34 +5,26 @@
 <head>
     <meta charset="UTF-8">
     <title>SGHA - Painel do Discente</title>
-    <style>
-        body { font-family: sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; }
-        header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: 12px; }
-        .card { border: 1px solid #ddd; padding: 16px; margin: 20px 0; border-radius: 4px; }
-        .campo { margin-bottom: 12px; }
-        label { display: block; font-weight: bold; margin-bottom: 4px; }
-        input, select, textarea { width: 100%; padding: 8px; box-sizing: border-box; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-        th { background: #f4f4f4; }
-        .painel { display: flex; gap: 12px; flex-wrap: wrap; }
-        .painel div { flex: 1; min-width: 150px; border: 1px solid #ddd; padding: 12px; text-align: center; border-radius: 4px; }
-        .painel strong { display: block; font-size: 1.6em; }
-        details { margin-top: 6px; }
-        .erro { background: #fee; border: 1px solid #c33; padding: 10px; margin: 12px 0; color: #900; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/sgha.css">
 </head>
-<body>
-    <header>
-        <div>
+<body class="page page--app page--student">
+    <header class="app-header">
+        <div class="app-header__inner">
+            <a class="app-header__brand" href="${pageContext.request.contextPath}/discente/solicitacoes">SGHA</a>
+            <div class="app-header__identity">
             <strong>Discente:</strong> <c:out value="${requestScope.discente.nomeCompleto}" /> |
             <strong>Matrícula:</strong> <c:out value="${requestScope.discente.matricula}" />
+            </div>
+            <nav class="app-header__links" aria-label="Navegação da conta">
+                <a class="button" href="${pageContext.request.contextPath}/discente/logout">Sair</a>
+            </nav>
         </div>
-        <a href="${pageContext.request.contextPath}/discente/logout">Sair (Logout)</a>
     </header>
 
+    <main class="page-container">
     <c:if test="${not empty erro}">
-        <div class="erro"><c:out value="${erro}" /></div>
+        <div class="erro" role="alert"><c:out value="${erro}" /></div>
     </c:if>
 
     <section class="card">
@@ -114,13 +106,16 @@
         </c:choose>
     </section>
 
-    <section>
+    <section class="card">
         <h2>Minhas Solicitações</h2>
         <c:choose>
             <c:when test="${empty requestScope.solicitacoes}">
-                <p>Nenhuma solicitação cadastrada até o momento.</p>
+                <div class="empty-state">
+                    <p>Nenhuma solicitação cadastrada até o momento.</p>
+                </div>
             </c:when>
             <c:otherwise>
+                <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
@@ -165,15 +160,15 @@
                                 <td>${s.tipoHoras}</td>
                                 <td>${s.horasSolicitadas}h</td>
                                 <td><c:if test="${s.horasConcedidas != null}">${s.horasConcedidas}h<br></c:if><c:out value="${s.observacaoParecerPublico}"/></td>
-                                <td>${s.status}</td>
+                                <td><span class="status status--${s.status.name().toLowerCase()}">${s.status}</span></td>
                                 <td>
                                     <c:if test="${s.status.name() == 'CRIADA'}">
-                                        <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post" style="display:inline;">
+                                        <form class="form-acoes" action="${pageContext.request.contextPath}/discente/solicitacoes" method="post">
                                             <input type="hidden" name="acao" value="enviar">
                                             <input type="hidden" name="idSolicitacao" value="${s.id}">
                                             <button type="submit">Enviar para Comissão</button>
                                         </form>
-                                        <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post" style="display:inline;"
+                                        <form class="form-acoes" action="${pageContext.request.contextPath}/discente/solicitacoes" method="post"
                                         onsubmit="return confirm('Deseja realmente excluir esta solicitação?');">
                                         <input type="hidden" name="acao" value="excluir">
                                         <input type="hidden" name="idSolicitacao" value="${s.id}">
@@ -184,7 +179,7 @@
                                         <a href="${pageContext.request.contextPath}/discente/solicitacoes?editar=${s.id}">Editar</a>
                                     </c:if>
                                     <c:if test="${s.permiteAceitar}">
-                                        <form action="${pageContext.request.contextPath}/discente/solicitacoes" method="post" style="display:inline;"
+                                        <form class="form-acoes" action="${pageContext.request.contextPath}/discente/solicitacoes" method="post"
                                               onsubmit="return confirm('Aceitar o parecer? A solicitação será concluída.');">
                                             <input type="hidden" name="acao" value="aceitar">
                                             <input type="hidden" name="idSolicitacao" value="${s.id}">
@@ -229,9 +224,15 @@
                         </c:forEach>
                     </tbody>
                 </table>
+                </div>
             </c:otherwise>
         </c:choose>
     </section>
+    </main>
+    <footer class="app-footer">
+        <p><strong>SGHA</strong>Gestão de horas acadêmicas</p>
+        <p>© 2026 SGHA</p>
+    </footer>
     <script>
         document.querySelectorAll('input[name="horasSolicitadas"]').forEach(function (campo) {
             campo.addEventListener('input', function () {
